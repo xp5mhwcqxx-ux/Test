@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบออกใบเสนอราคา / ใบเสร็จ / ใบกำกับภาษี - พรชัยเจริญการผ้าใบ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Kanit -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-area {
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            @page {
+                size: A4;
+                margin: 12mm;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased min-h-screen py-6 px-4">
+
+    <!-- Control Bar (No Print) -->
+    <div class="max-w-4xl mx-auto mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 no-print">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="font-bold text-lg text-slate-800">ระบบสร้างเอกสาร พรชัยเจริญการผ้าใบ</h1>
+                <p class="text-xs text-slate-500">กรอกข้อมูล เลือกชนิดเอกสาร แล้วกดพิมพ์หรือบันทึก PDF ได้ทันที</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF
+                </button>
+            </div>
+        </div>
+
+        <hr class="my-4 border-slate-100">
+
+        <!-- Form Control inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทเอกสาร</label>
+                <select id="docType" onchange="updateDocType()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                    <option value="ใบเสนอราคา / QUOTATION">ใบเสนอราคา (Quotation)</option>
+                    <option value="ใบเสร็จรับเงิน / ใบกำกับภาษี">ใบเสร็จรับเงิน / ใบกำกับภาษี</option>
+                    <option value="ใบส่งของ / ใบแจ้งหนี้">ใบส่งของ / ใบแจ้งหนี้</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่เอกสาร</label>
+                <input type="text" id="docNo" value="QT-2026001" oninput="updateText('docNoText', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่</label>
+                <input type="date" id="docDate" onchange="updateDateText(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+        </div>
+
+        <!-- Customer Form Inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อลูกค้า / บริษัทลูกค้า</label>
+                <input type="text" placeholder="ระบุชื่อลูกค้า..." oninput="updateText('custNameText', this.value || 'ลูกค้าทั่วไป')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เลขประจำตัวผู้เสียภาษีลูกค้า (ถ้ามี)</label>
+                <input type="text" placeholder="ระบุเลขผู้เสียภาษี..." oninput="updateText('custTaxText', this.value ? 'เลขผู้เสียภาษี: ' + this.value : '')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ที่อยู่ลูกค้า / เบอร์โทร</label>
+                <input type="text" placeholder="ระบุที่อยู่และเบอร์โทรศัพท์..." oninput="updateText('custAddrText', this.value || '-')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+        </div>
+
+        <!-- Items Add Section -->
+        <div class="mt-4 pt-3 border-t border-slate-100">
+            <h3 class="text-xs font-semibold text-slate-700 mb-2">เพิ่มรายการสินค้า / บริการ</h3>
+            <form id="addItemForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2" onsubmit="addItem(event)">
+                <div class="sm:col-span-5">
+                    <input type="text" id="itemName" required placeholder="ชื่อสินค้า (เช่น ผ้าใบ PVC หนา 0.5mm)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="sm:col-span-2">
+                    <input type="number" id="itemQty" min="1" value="1" required placeholder="จำนวน" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="sm:col-span-3">
+                    <input type="number" id="itemPrice" step="0.01" min="0" required placeholder="ราคา/หน่วย" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="sm:col-span-2">
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-xl text-sm transition">
+                        + เพิ่มรายการ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Document Print Preview Area -->
+    <div class="max-w-4xl mx-auto bg-white p-8 sm:p-10 rounded-2xl shadow-lg border border-slate-200 print-area text-slate-800">
+        
+        <!-- Header Section -->
+        <div class="flex justify-between items-start border-b-2 border-slate-800 pb-6 mb-6">
+            <div class="flex gap-4 items-center">
+                <div class="w-20 h-20 bg-slate-50 rounded-xl p-1 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                    <img src="logo.png" alt="Logo" class="max-w-full max-h-full object-contain" onerror="this.src='https://via.placeholder.com/80?text=CS+Logo'">
+                </div>
+                <div>
+                    <h2 class="font-bold text-xl text-slate-900">บริษัท พรชัยเจริญการผ้าใบ จำกัด</h2>
+                    <p class="text-xs text-slate-600">PORNCHAICHAROENKARNPHARBAI COMPANY LIMITED</p>
+                    <p class="text-xs text-slate-500 mt-1">จำหน่ายผ้าใบคุณภาพสูง ผ้าใบกันน้ำ ผ้าใบกันแดด และอุปกรณ์ประกอบทุกชนิด</p>
+                    <p class="text-xs text-slate-500">เลขประจำตัวผู้เสียภาษี: 01055xxxxxxxx</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <h1 id="docTitleDisplay" class="text-xl font-bold text-indigo-900 uppercase">ใบเสนอราคา / QUOTATION</h1>
+                <div class="mt-2 text-xs text-slate-600 space-y-1">
+                    <p><strong>เลขที่ / No:</strong> <span id="docNoText">QT-2026001</span></p>
+                    <p><strong>วันที่ / Date:</strong> <span id="docDateText">-</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer & Document Info -->
+        <div class="grid grid-cols-2 gap-6 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+            <div>
+                <p class="font-bold text-slate-700 text-sm mb-1">ข้อมูลลูกค้า / Customer:</p>
+                <p class="font-semibold text-slate-900" id="custNameText">ลูกค้าทั่วไป</p>
+                <p class="text-slate-600 mt-0.5" id="custAddrText">-</p>
+                <p class="text-slate-600 mt-0.5" id="custTaxText"></p>
+            </div>
+            <div class="text-right space-y-1">
+                <p><strong>ผู้ออกเอกสาร:</strong> แผนกฝ่ายขาย</p>
+                <p><strong>เงื่อนไขการชำระเงิน:</strong> เงินสด / โอนชำระ</p>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <table class="w-full text-left border-collapse mb-6 text-xs">
+            <thead>
+                <tr class="bg-slate-800 text-white font-semibold">
+                    <th class="py-2.5 px-3 rounded-l-lg text-center w-12">ลำดับ</th>
+                    <th class="py-2.5 px-4">รายการสินค้า / รายละเอียด</th>
+                    <th class="py-2.5 px-3 text-center w-20">จำนวน</th>
+                    <th class="py-2.5 px-3 text-right w-28">ราคา/หน่วย</th>
+                    <th class="py-2.5 px-4 text-right rounded-r-lg w-32">จำนวนเงิน</th>
+                    <th class="py-2.5 px-2 text-center w-10 no-print"></th>
+                </tr>
+            </thead>
+            <tbody id="itemsTableBody" class="divide-y divide-slate-200">
+                <!-- Items will render here -->
+            </tbody>
+        </table>
+
+        <!-- Summary Calculation -->
+        <div class="flex justify-end mb-8 text-xs">
+            <div class="w-64 space-y-2">
+                <div class="flex justify-between text-slate-600">
+                    <span>รวมเป็นเงิน (Subtotal):</span>
+                    <span font-medium id="subtotalText">0.00 บาท</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span>ภาษีมูลค่าเพิ่ม (VAT 7%):</span>
+                    <span id="vatText">0.00 บาท</span>
+                </div>
+                <div class="flex justify-between font-bold text-sm text-indigo-900 pt-2 border-t border-slate-300">
+                    <span>จำนวนเงินรวมทั้งสิ้น:</span>
+                    <span id="grandTotalText">0.00 บาท</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signature Footer -->
+        <div class="grid grid-cols-2 gap-12 pt-8 border-t border-slate-200 text-xs text-center mt-auto">
+            <div>
+                <div class="h-16 border-b border-dashed border-slate-400 mb-2"></div>
+                <p class="font-medium text-slate-700">ผู้รับบริการ / ผู้อนุมัติสั่งซื้อ</p>
+                <p class="text-slate-400 text-[10px] mt-1">วันที่ ...... / ...... / ......</p>
+            </div>
+            <div>
+                <div class="h-16 border-b border-dashed border-slate-400 mb-2"></div>
+                <p class="font-medium text-slate-700">ในนาม บริษัท พรชัยเจริญการผ้าใบ จำกัด</p>
+                <p class="text-slate-400 text-[10px] mt-1">ผู้มีอำนาจลงนาม / ผู้รับเงิน</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script -->
+    <script>
+        let items = [
+            { name: 'ผ้าใบ PVC กันน้ำ 0.5mm (สีน้ำเงิน)', qty: 2, price: 3200 },
+            { name: 'ค่าบริการติดตั้งอุปกรณ์', qty: 1, price: 1500 }
+        ];
+
+        // Set default date to today
+        document.getElementById('docDate').valueAsDate = new Date();
+        updateDateText(document.getElementById('docDate').value);
+
+        function updateText(id, val) {
+            document.getElementById(id).innerText = val;
+        }
+
+        function updateDateText(val) {
+            if (!val) return;
+            const d = new Date(val);
+            document.getElementById('docDateText').innerText = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function updateDocType() {
+            const val = document.getElementById('docType').value;
+            document.getElementById('docTitleDisplay').innerText = val;
+        }
+
+        function renderItems() {
+            const tbody = document.getElementById('itemsTableBody');
+            tbody.innerHTML = '';
+
+            let subtotal = 0;
+
+            items.forEach((item, idx) => {
+                const total = item.qty * item.price;
+                subtotal += total;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 text-center text-slate-400">${idx + 1}</td>
+                    <td class="py-2.5 px-4 font-medium text-slate-800">${item.name}</td>
+                    <td class="py-2.5 px-3 text-center text-slate-700">${item.qty}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-700">฿${item.price.toLocaleString('th-TH', {minimumFractionDigits: 2})}</td>
+                    <td class="py-2.5 px-4 text-right font-semibold text-slate-900">฿${total.toLocaleString('th-TH', {minimumFractionDigits: 2})}</td>
+                    <td class="py-2.5 px-2 text-center no-print">
+                        <button onclick="removeItem(${idx})" class="text-red-500 hover:text-red-700">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const vat = subtotal * 0.07;
+            const grandTotal = subtotal + vat;
+
+            document.getElementById('subtotalText').innerText = `฿${subtotal.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+            document.getElementById('vatText').innerText = `฿${vat.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+            document.getElementById('grandTotalText').innerText = `฿${grandTotal.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+        }
+
+        function addItem(e) {
+            e.preventDefault();
+            const name = document.getElementById('itemName').value;
+            const qty = parseFloat(document.getElementById('itemQty').value);
+            const price = parseFloat(document.getElementById('itemPrice').value);
+
+            if (name && qty > 0 && price >= 0) {
+                items.push({ name, qty, price });
+                renderItems();
+                document.getElementById('itemName').value = '';
+                document.getElementById('itemQty').value = '1';
+                document.getElementById('itemPrice').value = '';
+            }
+        }
+
+        function removeItem(idx) {
+            items.splice(idx, 1);
+            renderItems();
+        }
+
+        // Initial render
+        renderItems();
+    </script>
+</body>
+</html>
